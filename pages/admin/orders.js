@@ -352,7 +352,7 @@ export default function AdminOrders() {
                                                     {orderItem.annonceId?.marque} {orderItem.annonceId?.modele}
                                                 </div>
                                                 <a
-                                                    href={`/ads/${orderItem.annonceId?._id}`}
+                                                    href={`https://steyrtracteursgmbh.at/ads/${orderItem.annonceId?._id}`}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                     className="text-sm text-blue-600 hover:text-blue-800"

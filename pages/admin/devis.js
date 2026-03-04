@@ -306,7 +306,7 @@ export default function AdminDevis() {
                                                     {devisItem.annonceId?.marque} {devisItem.annonceId?.modele}
                                                 </div>
                                                 <a
-                                                    href={`/ads/${devisItem.annonceId?._id}`}
+                                                    href={`https://steyrtracteursgmbh.at/ads/${devisItem.annonceId?._id}`}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                     className="text-sm text-blue-600 hover:text-blue-800"
