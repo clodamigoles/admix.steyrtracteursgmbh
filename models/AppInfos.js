@@ -76,3 +76,5 @@ appInfosSchema.statics.getAll = async function() {
 }
 
 export const AppInfos = mongoose.models.AppInfos || mongoose.model('AppInfos', appInfosSchema)
+
+export default AppInfos

@@ -1,5 +1,7 @@
 import { Order, AppInfos } from "@/models"
 import dbConnect from "@/lib/mongodb"
+import { genererNumeroCommande } from "@/lib/orderNumber"
+import { getInfosBancairesActuelles, appliquerInfosBancaires } from "@/lib/infosBancaires"
 
 export default async function handler(req, res) {
     const { method } = req
@@ -35,24 +37,36 @@ export default async function handler(req, res) {
                     })
                 }
 
-                // 🔥 RÉCUPÉRER LES INFOS BANCAIRES DEPUIS LA DB
-                let iban = 'AT12 3456 7890 1234 5678' // Valeur par défaut
-                let bic = 'BKAUATWW' // Valeur par défaut
+                // Récupérer les coordonnées bancaires configurées depuis l'admin
+                let titulaire = ''
+                let iban = ''
+                let bic = ''
 
                 try {
-                    const dbIban = await AppInfos.getValue('IBAN')
-                    const dbBic = await AppInfos.getValue('BIC')
-                    
-                    if (dbIban) iban = dbIban
-                    if (dbBic) bic = dbBic
-                    
-                    console.log('✅ Infos bancaires récupérées depuis DB:', { iban, bic })
+                    const [dbTitulaire, dbIban, dbBic] = await Promise.all([
+                        AppInfos.getValue('BANK_TITULAIRE'),
+                        AppInfos.getValue('IBAN'),
+                        AppInfos.getValue('BIC'),
+                    ])
+
+                    if (dbTitulaire) titulaire = String(dbTitulaire).trim()
+                    if (dbIban) iban = String(dbIban).trim()
+                    if (dbBic) bic = String(dbBic).trim()
                 } catch (dbError) {
-                    console.warn('⚠️ Erreur récupération infos bancaires, utilisation valeurs par défaut:', dbError)
+                    console.warn('⚠️ Erreur récupération infos bancaires:', dbError)
+                }
+
+                // Générer la référence de virement (format D7202XXX)
+                let numeroCommande = null
+                try {
+                    numeroCommande = await genererNumeroCommande()
+                } catch (numeroError) {
+                    console.warn('⚠️ Erreur génération numéro de commande:', numeroError)
                 }
 
                 // Créer la commande avec les infos bancaires de la DB
                 const order = await Order.create({
+                    numeroCommande,
                     nom,
                     prenom,
                     email,
@@ -70,10 +84,12 @@ export default async function handler(req, res) {
                     message,
                     statut: "en_attente",
                     infoBancaires: {
-                        iban: iban, // 🔥 IBAN depuis DB
-                        bic: bic,   // 🔥 BIC depuis DB
+                        titulaire,
+                        iban,
+                        bic,
                         montant: annoncePrice,
                         devise: annonceDevise || "EUR",
+                        dateEnvoi: new Date(),
                     },
                 })
 
@@ -135,9 +151,12 @@ export default async function handler(req, res) {
 
                 const total = await Order.countDocuments(filter)
 
+                // Coordonnées bancaires lues en temps réel depuis le paramétrage
+                const infos = await getInfosBancairesActuelles()
+
                 res.status(200).json({
                     success: true,
-                    data: orders,
+                    data: orders.map((o) => appliquerInfosBancaires(o, infos)),
                     pagination: {
                         page: pageNum,
                         limit: limitNum,

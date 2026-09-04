@@ -2,6 +2,15 @@ import mongoose from "mongoose"
 
 const orderSchema = new mongoose.Schema(
     {
+        // Référence de commande affichée au client (ex: D7202001)
+        numeroCommande: {
+            type: String,
+            trim: true,
+            unique: true,
+            sparse: true,
+            index: true,
+        },
+
         // Infos client (reprises du DevisForm)
         nom: {
             type: String,
@@ -90,6 +99,11 @@ const orderSchema = new mongoose.Schema(
 
         // Informations bancaires (affichées quand statut = en_attente)
         infoBancaires: {
+            titulaire: {
+                type: String,
+                default: "",
+                trim: true,
+            },
             iban: {
                 type: String,
                 default: "",
