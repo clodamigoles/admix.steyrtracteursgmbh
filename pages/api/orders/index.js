@@ -2,6 +2,7 @@ import { Order, AppInfos } from "@/models"
 import dbConnect from "@/lib/mongodb"
 import { genererNumeroCommande } from "@/lib/orderNumber"
 import { getInfosBancairesActuelles, appliquerInfosBancaires } from "@/lib/infosBancaires"
+import { envoyerEmailConfirmationClient, envoyerEmailNotificationAdmin } from "@/lib/orderEmails"
 
 export default async function handler(req, res) {
     const { method } = req
@@ -104,13 +105,10 @@ export default async function handler(req, res) {
                         },
                     })
                     
-                    // Import des fonctions d'email
-                    const { envoyerEmailConfirmationClient, envoyerEmailNotificationAdmin } = require('@/utils/orderEmails')
-                    
                     await envoyerEmailConfirmationClient(orderWithData)
                     await envoyerEmailNotificationAdmin(orderWithData)
-                    
-                    console.log('✅ Emails de confirmation envoyés')
+
+                    console.log('Emails de confirmation envoyés')
                 } catch (emailError) {
                     console.error('⚠️ Erreur envoi emails (commande créée quand même):', emailError)
                 }
