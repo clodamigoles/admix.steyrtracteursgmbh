@@ -1,6 +1,7 @@
 import { connectDB } from "@/lib/mongodb"
 import Order from "@/models/Order"
 import { authMiddleware } from "@/lib/middleware/auth"
+import { ORDER_STATUS_VALUES } from "@/constants/orderStatus"
 
 export default async function handler(req, res) {
     await connectDB()
@@ -18,8 +19,7 @@ export default async function handler(req, res) {
             const { statut, note } = req.body
 
             // Validation du statut
-            const statutsValides = ["en_attente", "en_cours", "termine", "annule"]
-            if (!statut || !statutsValides.includes(statut)) {
+            if (!statut || !ORDER_STATUS_VALUES.includes(statut)) {
                 return res.status(400).json({
                     success: false,
                     message: "Statut invalide",
@@ -35,14 +35,21 @@ export default async function handler(req, res) {
                 })
             }
 
-            // Mettre à jour le statut et les dates
+            // Mettre à jour le statut et horodater le passage à cette étape.
+            // La date n'est posée qu'au premier passage, pour ne pas la réécrire
+            // si l'admin revient en arrière puis avance à nouveau.
             const updateData = { statut }
 
-            // Mettre à jour les dates selon le statut
-            if (statut === "en_cours" && order.statut !== "en_cours") {
-                updateData.datePassageEnCours = new Date()
-            } else if (statut === "termine" && order.statut !== "termine") {
-                updateData.dateTerminee = new Date()
+            const datesParStatut = {
+                payee: "datePaiement",
+                en_cours: "datePassageEnCours",
+                expediee: "dateExpedition",
+                termine: "dateTerminee",
+            }
+
+            const champDate = datesParStatut[statut]
+            if (champDate && statut !== order.statut && !order[champDate]) {
+                updateData[champDate] = new Date()
             }
 
             // Ajouter la note si fournie

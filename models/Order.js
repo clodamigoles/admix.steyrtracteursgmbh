@@ -22,6 +22,11 @@ const orderSchema = new mongoose.Schema(
             required: true,
             trim: true,
         },
+        // Raison sociale (facultatif)
+        entreprise: {
+            type: String,
+            trim: true,
+        },
         email: {
             type: String,
             required: true,
@@ -34,15 +39,20 @@ const orderSchema = new mongoose.Schema(
             trim: true,
         },
 
-        // Adresse
+        // Adresse de facturation
         numeroRue: {
             type: String,
-            required: true,
             trim: true,
+            default: "_",
         },
         rue: {
             type: String,
             required: true,
+            trim: true,
+        },
+        // Appartement, suite, unité, etc. (facultatif)
+        complementAdresse: {
+            type: String,
             trim: true,
         },
         codePostal: {
@@ -65,6 +75,57 @@ const orderSchema = new mongoose.Schema(
             default: "Autriche",
         },
 
+        // Adresse de livraison distincte (case "Expédier à une adresse différente ?")
+        livraisonDifferente: {
+            type: Boolean,
+            default: false,
+        },
+        adresseLivraison: {
+            prenom: { type: String, trim: true },
+            nom: { type: String, trim: true },
+            entreprise: { type: String, trim: true },
+            rue: { type: String, trim: true },
+            complementAdresse: { type: String, trim: true },
+            codePostal: { type: String, trim: true },
+            ville: { type: String, trim: true },
+            pays: { type: String, trim: true },
+        },
+
+        // Conditions d'expédition annoncées au client au moment de la commande
+        livraison: {
+            gratuite: {
+                type: Boolean,
+                default: true,
+            },
+            delaiMin: {
+                type: Number,
+                default: 5,
+            },
+            delaiMax: {
+                type: Number,
+                default: 7,
+            },
+        },
+
+        // Mode de paiement: uniquement le virement bancaire pour le moment
+        modePaiement: {
+            type: String,
+            enum: ["virement"],
+            default: "virement",
+        },
+
+        // Opt-in newsletter coché dans le récapitulatif
+        newsletter: {
+            type: Boolean,
+            default: false,
+        },
+
+        // Acceptation des conditions générales de vente
+        cgvAcceptees: {
+            type: Boolean,
+            default: false,
+        },
+
         // Relation avec l'annonce
         annonceId: {
             type: mongoose.Schema.Types.ObjectId,
@@ -84,17 +145,24 @@ const orderSchema = new mongoose.Schema(
             default: "EUR",
         },
 
-        // Message optionnel
+        // Notes de commande (facultatif)
         message: {
             type: String,
             trim: true,
         },
 
-        // Statut de la commande
+        // Statut de la commande. Parcours: en_attente -> payee -> en_cours
+        // (préparation) -> expediee -> termine (livrée). Voir constants/orderStatus.js
         statut: {
             type: String,
-            enum: ["en_attente", "en_cours", "termine", "annule"],
+            enum: ["en_attente", "payee", "en_cours", "expediee", "termine", "annule"],
             default: "en_attente",
+        },
+
+        // Note interne saisie par l'admin lors d'un changement de statut
+        noteAdmin: {
+            type: String,
+            trim: true,
         },
 
         // Informations bancaires (affichées quand statut = en_attente)
@@ -158,7 +226,13 @@ const orderSchema = new mongoose.Schema(
             type: Date,
             default: Date.now,
         },
+        datePaiement: {
+            type: Date,
+        },
         datePassageEnCours: {
+            type: Date,
+        },
+        dateExpedition: {
             type: Date,
         },
         dateTerminee: {

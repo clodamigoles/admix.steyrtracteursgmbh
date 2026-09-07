@@ -5,6 +5,7 @@ import { useRouter } from "next/router"
 import AdminLayout from "@/components/admin/Layout"
 import { ordersService } from "@/services"
 import { formatDate } from "@/lib/utils"
+import { ORDER_STATUSES, ORDER_STEPS, orderStatusLabel } from "@/constants/orderStatus"
 
 export default function AdminOrders() {
     const router = useRouter()
@@ -116,24 +117,31 @@ export default function AdminOrders() {
         }
     }
 
+    // Adresse sur une ligne, en ignorant les champs vides et le "_" hérité de numeroRue
+    const formatAdresse = (a) =>
+        [
+            [a?.numeroRue, a?.rue].filter((v) => v && v !== "_").join(" "),
+            a?.complementAdresse,
+            [a?.codePostal, a?.ville].filter(Boolean).join(" "),
+            a?.canton,
+            a?.pays,
+        ]
+            .filter(Boolean)
+            .join(", ")
+
     const getStatutBadge = (statut) => {
         const badges = {
             en_attente: "bg-yellow-100 text-yellow-800",
+            payee: "bg-indigo-100 text-indigo-800",
             en_cours: "bg-blue-100 text-blue-800",
+            expediee: "bg-purple-100 text-purple-800",
             termine: "bg-green-100 text-green-800",
             annule: "bg-red-100 text-red-800",
         }
 
-        const labels = {
-            en_attente: "En attente",
-            en_cours: "En cours",
-            termine: "Terminé",
-            annule: "Annulé",
-        }
-
         return (
             <span className={`px-2 py-1 rounded-full text-xs font-medium ${badges[statut] || badges.en_attente}`}>
-                {labels[statut] || statut}
+                {orderStatusLabel(statut)}
             </span>
         )
     }
@@ -180,39 +188,30 @@ export default function AdminOrders() {
                                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                             >
                                 <option value="">Tous les statuts</option>
-                                <option value="en_attente">En attente</option>
-                                <option value="en_cours">En cours</option>
-                                <option value="termine">Terminé</option>
-                                <option value="annule">Annulé</option>
+                                {ORDER_STATUSES.map((s) => (
+                                    <option key={s.value} value={s.value}>
+                                        {s.label}
+                                    </option>
+                                ))}
                             </select>
                         </div>
                     </div>
                 </div>
 
-                {/* Statistiques */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                {/* Statistiques: une tuile par étape du parcours */}
+                <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
                     <div className="bg-white p-4 rounded-lg shadow-sm border">
-                        <div className="text-2xl font-bold text-blue-600">{pagination.total || 0}</div>
-                        <div className="text-sm text-gray-600">Total commandes</div>
+                        <div className="text-2xl font-bold text-gray-900">{pagination.total || 0}</div>
+                        <div className="text-sm text-gray-600">Total</div>
                     </div>
-                    <div className="bg-white p-4 rounded-lg shadow-sm border">
-                        <div className="text-2xl font-bold text-yellow-600">
-                            {orders.filter((o) => o.statut === "en_attente").length}
+                    {ORDER_STEPS.map((etape) => (
+                        <div key={etape.value} className="bg-white p-4 rounded-lg shadow-sm border">
+                            <div className="text-2xl font-bold text-blue-600">
+                                {orders.filter((o) => o.statut === etape.value).length}
+                            </div>
+                            <div className="text-sm text-gray-600">{etape.label}</div>
                         </div>
-                        <div className="text-sm text-gray-600">En attente</div>
-                    </div>
-                    <div className="bg-white p-4 rounded-lg shadow-sm border">
-                        <div className="text-2xl font-bold text-blue-600">
-                            {orders.filter((o) => o.statut === "en_cours").length}
-                        </div>
-                        <div className="text-sm text-gray-600">En cours</div>
-                    </div>
-                    <div className="bg-white p-4 rounded-lg shadow-sm border">
-                        <div className="text-2xl font-bold text-green-600">
-                            {orders.filter((o) => o.statut === "termine").length}
-                        </div>
-                        <div className="text-sm text-gray-600">Terminées</div>
-                    </div>
+                    ))}
                 </div>
 
                 {/* Tableau des commandes */}
@@ -386,6 +385,12 @@ export default function AdminOrders() {
                                                     {selectedOrder.prenom} {selectedOrder.nom}
                                                 </span>
                                             </div>
+                                            {selectedOrder.entreprise && (
+                                                <div>
+                                                    <span className="text-gray-600">Entreprise :</span>{" "}
+                                                    <span className="font-medium">{selectedOrder.entreprise}</span>
+                                                </div>
+                                            )}
                                             <div>
                                                 <span className="text-gray-600">Email :</span>{" "}
                                                 <span className="font-medium">{selectedOrder.email}</span>
@@ -395,12 +400,15 @@ export default function AdminOrders() {
                                                 <span className="font-medium">{selectedOrder.telephone}</span>
                                             </div>
                                             <div>
-                                                <span className="text-gray-600">Adresse :</span>{" "}
-                                                <span className="font-medium">
-                                                    {selectedOrder.numeroRue} {selectedOrder.rue}, {selectedOrder.codePostal}{" "}
-                                                    {selectedOrder.ville}
-                                                </span>
+                                                <span className="text-gray-600">Facturation :</span>{" "}
+                                                <span className="font-medium">{formatAdresse(selectedOrder)}</span>
                                             </div>
+                                            {selectedOrder.newsletter && (
+                                                <div>
+                                                    <span className="text-gray-600">Newsletter :</span>{" "}
+                                                    <span className="font-medium">Opt-in accepté</span>
+                                                </div>
+                                            )}
                                             {selectedOrder.canton && (
                                                 <div>
                                                     <span className="text-gray-600">Canton :</span>{" "}
@@ -439,20 +447,79 @@ export default function AdminOrders() {
                                                     {formatDate(selectedOrder.dateCommande || selectedOrder.createdAt)}
                                                 </span>
                                             </div>
+                                            {selectedOrder.datePaiement && (
+                                                <div>
+                                                    <span className="text-gray-600">Payée le :</span>{" "}
+                                                    <span className="font-medium">{formatDate(selectedOrder.datePaiement)}</span>
+                                                </div>
+                                            )}
                                             {selectedOrder.datePassageEnCours && (
                                                 <div>
-                                                    <span className="text-gray-600">Passage en cours :</span>{" "}
+                                                    <span className="text-gray-600">En préparation depuis :</span>{" "}
                                                     <span className="font-medium">{formatDate(selectedOrder.datePassageEnCours)}</span>
+                                                </div>
+                                            )}
+                                            {selectedOrder.dateExpedition && (
+                                                <div>
+                                                    <span className="text-gray-600">Expédiée le :</span>{" "}
+                                                    <span className="font-medium">{formatDate(selectedOrder.dateExpedition)}</span>
                                                 </div>
                                             )}
                                             {selectedOrder.dateTerminee && (
                                                 <div>
-                                                    <span className="text-gray-600">Date terminée :</span>{" "}
+                                                    <span className="text-gray-600">Livrée le :</span>{" "}
                                                     <span className="font-medium">{formatDate(selectedOrder.dateTerminee)}</span>
+                                                </div>
+                                            )}
+                                            <div>
+                                                <span className="text-gray-600">Livraison :</span>{" "}
+                                                <span className="font-medium">
+                                                    {selectedOrder.livraison?.gratuite === false ? "Payante" : "Offerte"} —{" "}
+                                                    {selectedOrder.livraison?.delaiMin ?? 5} à{" "}
+                                                    {selectedOrder.livraison?.delaiMax ?? 7} jours ouvrés
+                                                </span>
+                                            </div>
+                                            <div>
+                                                <span className="text-gray-600">Paiement :</span>{" "}
+                                                <span className="font-medium">Virement bancaire</span>
+                                            </div>
+                                            {selectedOrder.noteAdmin && (
+                                                <div>
+                                                    <span className="text-gray-600">Note interne :</span>{" "}
+                                                    <span className="font-medium">{selectedOrder.noteAdmin}</span>
                                                 </div>
                                             )}
                                         </div>
                                     </div>
+
+                                    {/* Adresse de livraison distincte */}
+                                    {selectedOrder.livraisonDifferente && selectedOrder.adresseLivraison && (
+                                        <div className="bg-amber-50 p-4 rounded-lg">
+                                            <h4 className="font-medium text-gray-900 mb-3">
+                                                Adresse de livraison (différente de la facturation)
+                                            </h4>
+                                            <div className="space-y-2 text-sm">
+                                                <div>
+                                                    <span className="text-gray-600">Destinataire :</span>{" "}
+                                                    <span className="font-medium">
+                                                        {selectedOrder.adresseLivraison.prenom} {selectedOrder.adresseLivraison.nom}
+                                                    </span>
+                                                </div>
+                                                {selectedOrder.adresseLivraison.entreprise && (
+                                                    <div>
+                                                        <span className="text-gray-600">Entreprise :</span>{" "}
+                                                        <span className="font-medium">{selectedOrder.adresseLivraison.entreprise}</span>
+                                                    </div>
+                                                )}
+                                                <div>
+                                                    <span className="text-gray-600">Adresse :</span>{" "}
+                                                    <span className="font-medium">
+                                                        {formatAdresse(selectedOrder.adresseLivraison)}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {/* Informations bancaires */}
                                     {selectedOrder.infoBancaires && (
@@ -581,10 +648,11 @@ export default function AdminOrders() {
                                             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                                             required
                                         >
-                                            <option value="en_attente">En attente</option>
-                                            <option value="en_cours">En cours</option>
-                                            <option value="termine">Terminé</option>
-                                            <option value="annule">Annulé</option>
+                                            {ORDER_STATUSES.map((s) => (
+                                                <option key={s.value} value={s.value}>
+                                                    {s.label}
+                                                </option>
+                                            ))}
                                         </select>
                                     </div>
 
