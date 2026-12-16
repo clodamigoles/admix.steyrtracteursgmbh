@@ -118,10 +118,27 @@ const devisSchema = new mongoose.Schema(
             dateEmailEnvoye: {
                 type: Date,
             },
+            langue: {
+                type: String,
+                trim: true,
+            },
             noteAdmin: {
                 type: String,
                 trim: true,
             }
+        },
+
+        // Dernier envoi « devis + facture » au client
+        envoiDevis: {
+            numeroFacture: String,
+            dateFacture: Date,
+            montant: Number,
+            devise: String,
+            tva: Number,
+            langue: String,
+            echeanceJours: Number,
+            note: String,
+            dateEnvoi: Date,
         },
 
         // Réponse client

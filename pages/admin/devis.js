@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/router"
 import AdminLayout from "@/components/admin/Layout"
+import EnvoyerDevisModal from "@/components/admin/EnvoyerDevisModal"
 import { devisService } from "@/services"
 import { formatDate } from "@/lib/utils"
 
@@ -24,6 +25,8 @@ export default function AdminDevis() {
     })
     const [uploadingContrat, setUploadingContrat] = useState(false)
     const [sendingReponse, setSendingReponse] = useState(false)
+
+    const [envoiDevis, setEnvoiDevis] = useState(null)
 
     // Filtres et pagination
     const [filters, setFilters] = useState({
@@ -324,6 +327,12 @@ export default function AdminDevis() {
                                                 {devisItem.statut === "envoye" ? "Modifier réponse" : "Répondre"}
                                             </button>
                                             <button
+                                                onClick={() => setEnvoiDevis(devisItem)}
+                                                className="text-purple-600 hover:text-purple-900"
+                                            >
+                                                Envoyer devis
+                                            </button>
+                                            <button
                                                 onClick={() => openDetailsModal(devisItem)}
                                                 className="text-green-600 hover:text-green-900"
                                             >
@@ -480,7 +489,7 @@ export default function AdminDevis() {
                                                 <div className="flex items-center justify-between">
                                                     <span className="text-sm text-gray-600">Devis PDF</span>
                                                     <a
-                                                        href={selectedDevis.reponseAdmin.contrat.secure_url}
+                                                        href={selectedDevis.reponseAdmin.contrat.secure_url || selectedDevis.reponseAdmin.contrat}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         className="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-blue-700 bg-blue-100 hover:bg-blue-200"
@@ -873,6 +882,18 @@ export default function AdminDevis() {
                             </div>
                         </div>
                     </div>
+                )}
+
+                {envoiDevis && (
+                    <EnvoyerDevisModal
+                        type="devis"
+                        dossier={envoiDevis}
+                        onClose={() => setEnvoiDevis(null)}
+                        onSent={() => {
+                            setEnvoiDevis(null)
+                            loadDevis()
+                        }}
+                    />
                 )}
             </div>
         </AdminLayout>

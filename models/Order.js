@@ -209,6 +209,19 @@ const orderSchema = new mongoose.Schema(
             },
         },
 
+        // Dernier envoi « devis + facture » au client
+        envoiDevis: {
+            numeroFacture: String,
+            dateFacture: Date,
+            montant: Number,
+            devise: String,
+            tva: Number,
+            langue: String,
+            echeanceJours: Number,
+            note: String,
+            dateEnvoi: Date,
+        },
+
         // Documents uploadés par le client
         documentsClient: {
             bordereauPaiement: {

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/router"
 import AdminLayout from "@/components/admin/Layout"
+import EnvoyerDevisModal from "@/components/admin/EnvoyerDevisModal"
 import { ordersService } from "@/services"
 import { formatDate } from "@/lib/utils"
 import { ORDER_STATUSES, ORDER_STEPS, orderStatusLabel } from "@/constants/orderStatus"
@@ -20,6 +21,8 @@ export default function AdminOrders() {
         note: "",
     })
     const [updatingStatus, setUpdatingStatus] = useState(false)
+
+    const [envoiDevis, setEnvoiDevis] = useState(null)
 
     // Filtres et pagination
     const [filters, setFilters] = useState({
@@ -294,6 +297,12 @@ export default function AdminOrders() {
                                                 className="text-blue-600 hover:text-blue-900"
                                             >
                                                 Modifier statut
+                                            </button>
+                                            <button
+                                                onClick={() => setEnvoiDevis(orderItem)}
+                                                className="text-purple-600 hover:text-purple-900"
+                                            >
+                                                Envoyer devis
                                             </button>
                                             <button
                                                 onClick={() => openDetailsModal(orderItem)}
@@ -689,6 +698,18 @@ export default function AdminOrders() {
                             </div>
                         </div>
                     </div>
+                )}
+
+                {envoiDevis && (
+                    <EnvoyerDevisModal
+                        type="order"
+                        dossier={envoiDevis}
+                        onClose={() => setEnvoiDevis(null)}
+                        onSent={() => {
+                            setEnvoiDevis(null)
+                            loadOrders()
+                        }}
+                    />
                 )}
             </div>
         </AdminLayout>
